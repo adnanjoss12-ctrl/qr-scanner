@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Scanner Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode/html5-qrcode.min.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #222; color: white; margin: 0; padding: 20px; }
+        .box { background: #333; padding: 20px; border-radius: 15px; max-width: 400px; margin: auto; }
+        #reader { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 20px; }
+        button { background: #28a745; color: white; border: none; padding: 15px 30px; border-radius: 10px; font-weight: bold; width: 100%; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>SCANNER HP</h2>
+        <div id="reader"></div>
+        <button id="start-btn">AKTIFKAN KAMERA BELAKANG</button>
+        <p id="status">Status: Standby</p>
+    </div>
+
+    <script>
+        const html5QrCode = new Html5Qrcode("reader");
+        const scriptURL = 'PASTE_URL_WEB_APP_LO_DI_SINI'; // <--- GANTI PAKE LINK /exec TADI
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('status').innerText = "Membuka Kamera...";
+            
+            html5QrCode.start(
+                { facingMode: { exact: "environment" } }, // Paksa Kamera Belakang
+                { fps: 10, qrbox: 250 },
+                onScanSuccess
+            ).then(() => {
+                document.getElementById('status').innerText = "Scanner Aktif!";
+                document.getElementById('start-btn').style.display = "none";
+            }).catch(err => {
+                // Kalo gagal (misal di PC), pake kamera yang ada aja
+                html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, onScanSuccess);
+            });
+        });
+
+        function onScanSuccess(decodedText) {
+            document.getElementById('status').innerText = "Mengirim data ke Sheets...";
+            html5QrCode.stop(); // Berhenti dulu biar ga dobel scan
+
+            fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors', // Penting biar ga error CORS di Google Script
+                body: JSON.stringify({ "hasilScan": decodedText })
+            })
+            .then(() => {
+                alert("Sukses! Data: " + decodedText);
+                location.reload(); // Refresh buat scan lagi
+            })
+            .catch(err => alert("Gagal kirim: " + err));
+        }
+    </script>
+</body>
+</html>
